@@ -82,6 +82,7 @@ def predict():
 
         frame = cv2.flip(frame, 1)
 
+        frame = cv2.resize(frame, (160, 120))
         print("BEFORE MEDIAPIPE", flush=True)
         results = hands.process(
             cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
