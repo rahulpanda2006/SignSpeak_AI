@@ -82,10 +82,12 @@ def predict():
 
         frame = cv2.flip(frame, 1)
 
+        print("BEFORE MEDIAPIPE", flush=True)
         results = hands.process(
             cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         )
 
+        print("AFTER MEDIAPIPE", flush=True)
         if not results.multi_hand_landmarks:
             return jsonify({
                 "label": "No Hand",
