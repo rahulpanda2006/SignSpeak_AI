@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SignSpeak AI | ISL Translator</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#080e1c;color:#fff;min-height:100vh;padding:28px}
+header{max-width:1150px;margin:auto;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:25px;font-weight:bold;color:#8b9cff}
+.status{font-size:13px;color:#64e6b1}
+main{max-width:900px;margin:65px auto}
+h1{text-align:center;font-size:38px;margin-bottom:12px}
+.subtitle{text-align:center;color:#9eacc3;margin-bottom:30px}
+.panel{background:#111b2e;border:1px solid #273650;border-radius:20px;padding:22px}
+.camera{max-width:720px;margin:auto;background:#050914;border-radius:14px;overflow:hidden;min-height:300px;display:flex;align-items:center;justify-content:center}
+video{width:100%;display:block;transform:scaleX(-1)}
+.controls{display:flex;justify-content:center;gap:12px;margin:22px 0;flex-wrap:wrap}
+button{border:0;border-radius:10px;padding:13px 25px;font-size:15px;font-weight:bold;cursor:pointer}
+.start{background:#4cc9f0;color:#06101d}
+.stop{background:#263750;color:#fff}
+.result{text-align:center;background:#0b1425;border:1px solid #263750;border-radius:14px;padding:22px}
+.result small{color:#9eacc3}
+#prediction{font-size:30px;margin:12px 0;color:#63d9ff}
+#similarity{color:#a8b8ce}
+.note{text-align:center;color:#8999b1;font-size:13px;margin-top:22px}
+footer{text-align:center;padding:30px;color:#73839c;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">SignSpeak AI</div>
+<div class="status">● ISL Translator</div>
+</header>
+<main>
+<h1>Indian Sign Language Translator</h1>
+<p class="subtitle">Show your hand to detect the collected A sign.</p>
+<div class="panel">
+<div class="camera">
+<div id="placeholder">Camera is not started</div>
+<video id="video" autoplay playsinline hidden></video>
+</div>
+<div class="controls">
+<button class="start" id="startBtn">Start Camera</button>
+<button class="stop" id="stopBtn">Stop Camera</button>
+</div>
+<div class="result">
+<small>DETECTION RESULT</small>
+<div id="prediction">Waiting...</div>
+<div id="similarity">Similarity: 0%</div>
+</div>
+<p class="note" id="message">Allow camera permission to begin.</p>
+</div>
+</main>
+<footer>SignSpeak AI · Indian Sign Language · A Sign Prototype</footer>
+<script>
+const video=document.getElementById("video");
+const placeholder=document.getElementById("placeholder");
+const prediction=document.getElementById("prediction");
+const similarity=document.getElementById("similarity");
+const message=document.getElementById("message");
+let stream=null;
+let timer=null;
+let busy=false;
+
+async function detectSign(){
+ if(!stream||busy||video.readyState<2)return;
+ busy=true;
+ try{
+  const canvas=document.createElement("canvas");
+  canvas.width=480;canvas.height=360;
+  canvas.getContext("2d").drawImage(video,0,0,480,360);
+  const image=canvas.toDataURL("image/jpeg",0.7);
+  const response=await fetch("/api/predict",{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({image})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||"Detection failed");
+  prediction.textContent=data.label||"Unknown";
+  similarity.textContent="Similarity: "+(data.similarity||0)+"%";
+ }catch(error){
+  message.textContent=error.message;
+ }finally{
+  busy=false;
+ }
+}
+
+document.getElementById("startBtn").onclick=async()=>{
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
+  video.srcObject=stream;
+  video.hidden=false;
+  placeholder.hidden=true;
+  message.textContent="Camera active. Show your hand.";
+  prediction.textContent="Detecting...";
+  if(timer)clearInterval(timer);
+  timer=setInterval(detectSign,500);
+ }catch(error){
+  message.textContent="Camera error: "+error.message;
+ }
+};
+
+document.getElementById("stopBtn").onclick=()=>{
+ if(timer)clearInterval(timer);
+ timer=null;
+ if(stream)stream.getTracks().forEach(track=>track.stop());
+ stream=null;
+ video.srcObject=null;
+ video.hidden=true;
+ placeholder.hidden=false;
+ prediction.textContent="Camera stopped";
+ similarity.textContent="Similarity: 0%";
+ message.textContent="Click Start Camera to begin.";
+};
+</script>
+</body>
+</html>
