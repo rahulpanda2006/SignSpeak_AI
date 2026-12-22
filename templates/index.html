@@ -54,67 +54,6 @@ footer{text-align:center;padding:30px;color:#73839c;font-size:13px}
 </div>
 </main>
 <footer>SignSpeak AI · Indian Sign Language · A Sign Prototype</footer>
-<script>
-const video=document.getElementById("video");
-const placeholder=document.getElementById("placeholder");
-const prediction=document.getElementById("prediction");
-const similarity=document.getElementById("similarity");
-const message=document.getElementById("message");
-let stream=null;
-let timer=null;
-let busy=false;
-
-async function detectSign(){
- if(!stream||busy||video.readyState<2)return;
- busy=true;
- try{
-  const canvas=document.createElement("canvas");
-  canvas.width=480;canvas.height=360;
-  canvas.getContext("2d").drawImage(video,0,0,480,360);
-  const image=canvas.toDataURL("image/jpeg",0.7);
-  const response=await fetch("/api/predict",{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({image})
-  });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||"Detection failed");
-  prediction.textContent=data.label||"Unknown";
-  similarity.textContent="Similarity: "+(data.similarity||0)+"%";
- }catch(error){
-  message.textContent=error.message;
- }finally{
-  busy=false;
- }
-}
-
-document.getElementById("startBtn").onclick=async()=>{
- try{
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false});
-  video.srcObject=stream;
-  video.hidden=false;
-  placeholder.hidden=true;
-  message.textContent="Camera active. Show your hand.";
-  prediction.textContent="Detecting...";
-  if(timer)clearInterval(timer);
-  timer=setInterval(detectSign,500);
- }catch(error){
-  message.textContent="Camera error: "+error.message;
- }
-};
-
-document.getElementById("stopBtn").onclick=()=>{
- if(timer)clearInterval(timer);
- timer=null;
- if(stream)stream.getTracks().forEach(track=>track.stop());
- stream=null;
- video.srcObject=null;
- video.hidden=true;
- placeholder.hidden=false;
- prediction.textContent="Camera stopped";
- similarity.textContent="Similarity: 0%";
- message.textContent="Click Start Camera to begin.";
-};
-</script>
+<script type="module" src="/static/app.js"></script>
 </body>
 </html>
